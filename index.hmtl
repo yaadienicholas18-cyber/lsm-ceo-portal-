@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#11131d">
+<title>LSM | CEO Loan Portal</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --background: #10121b;
+  --panel: #1c2030;
+  --pink: #ed5798;
+  --text: #ffffff;
+  --muted: #aab0c2;
+  --border: #343b52;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: var(--background);
+  color: var(--text);
+}
+
+.container {
+  width: 92%;
+  max-width: 1050px;
+  margin: 35px auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+}
+
+.logo {
+  color: var(--pink);
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.subtitle, .muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+h2, h3 {
+  margin-top: 0;
+}
+
+input {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #111522;
+  color: white;
+  font-size: 15px;
+}
+
+button {
+  padding: 13px 18px;
+  background: var(--pink);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 5px 5px 5px 0;
+}
+
+button.secondary {
+  background: #343b52;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.applicant {
+  background: #111522;
+  border: 1px solid var(--border);
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.applicant h3 {
+  margin-bottom: 8px;
+}
+
+.amount {
+  color: #f17cac;
+  font-size: 25px;
+  font-weight: 800;
+  margin: 12px 0;
+}
+
+.status {
+  display: inline-block;
+  color: #a8e6c1;
+  background: #19372c;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.message {
+  color: #ff9abf;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.stat {
+  background: #111522;
+  padding: 17px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.stat strong {
+  display: block;
+  color: var(--pink);
+  font-size: 23px;
+  margin-top: 8px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 25px;
+}
+
+@media(max-width: 600px) {
+  .container {
+    margin: 20px auto;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  button {
+    width: 100%;
+    margin: 5px 0;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <div class="logo">LSM</div>
+    <div class="subtitle">Loan Management System</div>
+  </div>
+  <div class="subtitle">CEO Secure Portal</div>
+</header>
+
+<!-- LOGIN -->
+<section id="loginPanel" class="panel">
+  <h2>Welcome Back</h2>
+  <p class="muted">Sign in with your authorised CEO account.</p>
+
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="CEO Email Address" required autocomplete="username">
+    <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
+    <button id="loginButton" type="submit">Sign In</button>
+  </form>
+
+  <p id="loginMessage" class="message"></p>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden">
+
+  <div class="panel">
+    <h2>CEO Dashboard</h2>
+    <p class="muted">Welcome to the LSM Loan Management System.</p>
+    <button class="secondary" id="logoutButton">Sign Out</button>
+  </div>
+
+  <div class="panel">
+    <h3>Portfolio Overview</h3>
+    <div class="stats">
+      <div class="stat">
+        <span class="muted">Total Applicants</span>
+        <strong id="totalApplicants">0</strong>
+      </div>
+
+      <div class="stat">
+        <span class="muted">Total Loan Amount</span>
+        <strong id="totalLoans">JMD $0.00</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Applicant Records</h3>
+    <p class="muted">Search and view submitted loan applications.</p>
+
+    <input id="search" type="search" placeholder="Search applicant name...">
+
+    <p id="dashboardMessage" class="message"></p>
+    <div id="applicantList"></div>
+  </div>
+
+</section>
+
+<footer>
+  LSM Loan Management System<br>
+  Secure CEO Access | View Only
+</footer>
+
+</div>
+
+<script>
+"use strict";
+
+/* SUPABASE CONNECTION */
+
+const SUPABASE_URL =
+  "https://pbfsqznhlwfaftsnetkl.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_FtieEadRkdNbzVmb2jiBuw_gY1FCw8e";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let applicants = [];
+
+/* ELEMENTS */
+
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+const loginMessage = document.getElementById("loginMessage");
+const dashboardMessage = document.getElementById("dashboardMessage");
+const applicantList = document.getElementById("applicantList");
+
+/* CURRENCY FORMAT */
+
+function formatMoney(amount) {
+  return new Intl.NumberFormat("en-JM", {
+    style: "currency",
+    currency: "JMD",
+    minimumFractionDigits: 2
+  }).format(Number(amount || 0));
+}
+
+/* LOGIN */
+
+loginForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  loginButton.disabled = true;
+  loginButton.textContent = "Signing In...";
+  loginMessage.textContent = "";
+
+  try {
+    const { error } = await client.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    await showDashboard();
+
+  } catch (error) {
+    loginMessage.textContent = error.message;
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "Sign In";
+  }
+});
+
+/* DASHBOARD */
+
+async function showDashboard() {
+  loginPanel.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+
+  await loadApplicants();
+}
+
+/* LOAD APPLICANTS */
+
+async function loadApplicants() {
+  dashboardMessage.textContent = "Loading applicant records...";
+  applicantList.replaceChildren();
+
+  const { data, error } = await client
+    .from("loan_applications")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    dashboardMessage.textContent =
+      "Unable to load records: " + error.message;
+    return;
+  }
+
+  applicants = data || [];
+
+  document.getElementById("totalApplicants").textContent =
+    applicants.length;
+
+  const total = applicants.reduce(
+    (sum, person) => sum + Number(person.loan_amount || 0),
+    0
+  );
+
+  document.getElementById("totalLoans").textContent =
+    formatMoney(total);
+
+  dashboardMessage.textContent =
+    applicants.length + " applicant record(s) available.";
+
+  displayApplicants();
+}
+
+/* DISPLAY APPLICANTS */
+
+function displayApplicants() {
+  const search = document.getElementById("search")
+    .value.trim().toLowerCase();
+
+  applicantList.replaceChildren();
+
+  const filtered = applicants.filter(person =>
+    String(person.applicant_name || "")
+      .toLowerCase()
+      .includes(search)
+  );
+
+  if (!filtered.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No matching applicants found.";
+    applicantList.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(person => {
+    const card = document.createElement("div");
+    card.className = "applicant";
+
+    const name = document.createElement("h3");
+    name.textContent = person.applicant_name || "Unnamed Applicant";
+
+    const amount = document.createElement("p");
+    amount.className = "amount";
+    amount.textContent = formatMoney(person.loan_amount);
+
+    const date = document.createElement("p");
+    date.className = "muted";
+    date.textContent =
+      "Application Date: " +
+      (person.application_date || "Not provided");
+
+    const status = document.createElement("span");
+    status.className = "status";
+    status.textContent = "View Only";
+
+    const applicationButton = document.createElement("button");
+    applicationButton.textContent = "View Application Form";
+    applicationButton.addEventListener("click", () =>
+      viewDocument(person.application_file_path)
+    );
+
+    const declarationButton = document.createElement("button");
+    declarationButton.textContent = "View Declaration Form";
+    declarationButton.className = "secondary";
+    declarationButton.addEventListener("click", () =>
+      viewDocument(person.declaration_file_path)
+    );
+
+    card.append(
+      name,
+      amount,
+      date,
+      status,
+      document.createElement("br"),
+      applicationButton,
+      declarationButton
+    );
+
+    applicantList.appendChild(card);
+  });
+}
+
+/* VIEW PRIVATE PDF DOCUMENT */
+
+async function viewDocument(path) {
+  if (!path) {
+    alert("This document has not been uploaded yet.");
+    return;
+  }
+
+  const { data, error } = await client.storage
+    .from("loan-forms")
+    .createSignedUrl(path, 300);
+
+  if (error) {
+    alert("Unable to open document: " + error.message);
+    return;
+  }
+
+  const link = document.createElement("a");
+  link.href = data.signedUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.click();
+}
+
+/* SEARCH */
+
+document.getElementById("search")
+  .addEventListener("input", displayApplicants);
+
+/* LOGOUT */
+
+document.getElementById("logoutButton")
+  .addEventListener("click", async function() {
+
+    await client.auth.signOut();
+
+    applicants = [];
+
+    dashboard.classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+
+    loginForm.reset();
+    loginMessage.textContent = "";
+    applicantList.replaceChildren();
+  });
+
+/* CHECK EXISTING LOGIN SESSION */
+
+async function checkSession() {
+  const { data, error } = await client.auth.getSession();
+
+  if (!error && data.session) {
+    await showDashboard();
+  }
+}
+
+checkSession();
+
+/* AUTH SESSION CHANGES */
+
+client.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    applicants = [];
+    dashboard.classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+    applicantList.replaceChildren();
+  }
+});
+
+</script>
+</body>
+</html>
